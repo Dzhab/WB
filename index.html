@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fbfbfd">
+<title>WB Profit — Расчёт прибыли</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #fbfbfd;
+    --bg-elev: #ffffff;
+    --bg-elev-2: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-subtle: #f5f5f7;
+    --border: #d2d2d7;
+    --border-soft: #e5e5ea;
+    --text: #1d1d1f;
+    --text-secondary: #424245;
+    --text-dim: #6e6e73;
+    --text-mute: #86868b;
+    --accent: #1d1d1f;
+    --accent-soft: rgba(29, 29, 31, 0.06);
+    --accent-hover: rgba(29, 29, 31, 0.04);
+    --positive: #007a33;
+    --positive-bg: rgba(0, 122, 51, 0.08);
+    --negative: #c92a2a;
+    --negative-bg: rgba(201, 42, 42, 0.08);
+    --warning: #8a6d00;
+    --warning-bg: rgba(138, 109, 0, 0.08);
+    --link: #0066cc;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.08);
+    --abc-a-bg: rgba(0, 122, 51, 0.08);
+    --abc-a-text: #007a33;
+    --abc-b-bg: rgba(255, 149, 0, 0.10);
+    --abc-b-text: #b45309;
+    --abc-c-bg: rgba(86, 86, 91, 0.08);
+    --abc-c-text: #6e6e73;
+    --abc-loss-bg: rgba(201, 42, 42, 0.08);
+    --abc-loss-text: #c92a2a;
+  }
+
+  [data-theme="dark"] {
+    --bg: #000000;
+    --bg-elev: #1c1c1e;
+    --bg-elev-2: #2c2c2e;
+    --bg-card: #1c1c1e;
+    --bg-subtle: #1c1c1e;
+    --border: #38383a;
+    --border-soft: #2c2c2e;
+    --text: #f5f5f7;
+    --text-secondary: #d1d1d6;
+    --text-dim: #98989d;
+    --text-mute: #6e6e73;
+    --accent: #f5f5f7;
+    --accent-soft: rgba(245, 245, 247, 0.08);
+    --accent-hover: rgba(245, 245, 247, 0.05);
+    --positive: #30d158;
+    --positive-bg: rgba(48, 209, 88, 0.12);
+    --negative: #ff453a;
+    --negative-bg: rgba(255, 69, 58, 0.12);
+    --warning: #ffd60a;
+    --warning-bg: rgba(255, 214, 10, 0.10);
+    --link: #0a84ff;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+    --abc-a-bg: rgba(48, 209, 88, 0.14);
+    --abc-a-text: #30d158;
+    --abc-b-bg: rgba(255, 159, 10, 0.16);
+    --abc-b-text: #ff9f0a;
+    --abc-c-bg: rgba(152, 152, 157, 0.14);
+    --abc-c-text: #98989d;
+    --abc-loss-bg: rgba(255, 69, 58, 0.14);
+    --abc-loss-text: #ff453a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  header {
+    background: rgba(251, 251, 253, 0.85);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  [data-theme="dark"] header { background: rgba(0, 0, 0, 0.85); }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--text);
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    color: var(--bg);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .logo em { color: var(--text-dim); font-style: normal; font-weight: 400; }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-info {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    padding: 6px 12px;
+    background: var(--bg-subtle);
+    border-radius: 980px;
+  }
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-elev);
+    color: var(--text);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    transition: all 0.15s ease;
+  }
+  .theme-toggle:hover { background: var(--bg-subtle); }
+  .theme-toggle svg { width: 18px; height: 18px; }
+
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+
+  .upload-zone {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 48px;
+    text-align: center;
+    margin-bottom: 32px;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow-sm);
+  }
+  .upload-zone.dragover {
+    border-color: var(--text);
+    background: var(--bg-subtle);
+    transform: scale(1.005);
+  }
+  .upload-zone h2 {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .upload-zone p {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 24px;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .upload-button {
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    padding: 12px 28px;
+    border-radius: 980px;
+    font-family: inherit;
+    font-weight: 500;
+    font-size: 15px;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    letter-spacing: -0.01em;
+  }
+  .upload-button:hover { opacity: 0.85; }
+  .upload-button:active { transform: scale(0.98); }
+
+  .file-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+    justify-content: center;
+  }
+  .file-chip {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-soft);
+    padding: 6px 12px 6px 14px;
+    border-radius: 980px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+  }
+  .file-chip .remove {
+    color: var(--text-mute);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    width: 18px; height: 18px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    transition: all 0.15s;
+  }
+  .file-chip .remove:hover { background: var(--negative-bg); color: var(--negative); }
+
+  .costs-tools {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .costs-status { font-size: 13px; color: var(--text-dim); }
+  .costs-status strong {
+    color: var(--text);
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .costs-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-link {
+    background: transparent;
+    border: 1px solid var(--border-soft);
+    color: var(--text-secondary);
+    padding: 7px 14px;
+    border-radius: 980px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .btn-link:hover { background: var(--bg-subtle); color: var(--text); }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr auto;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding: 20px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .control-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .control-group input, .control-group select {
+    width: 100%;
+    background: var(--bg-subtle);
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  .control-group input:focus, .control-group select:focus {
+    outline: none;
+    border-color: var(--text);
+    background: var(--bg-elev);
+  }
+  .control-group select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%236e6e73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .control-group .period-display {
+    font-size: 14px;
+    padding: 10px 14px;
+    background: var(--bg-subtle);
+    border-radius: 10px;
+    color: var(--text);
+    border: 1px solid transparent;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .btn-recalc {
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    padding: 0 24px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    align-self: end;
+    height: 42px;
+    transition: opacity 0.15s;
+  }
+  .btn-recalc:hover { opacity: 0.85; }
+
+  .hero {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .kpi {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s ease;
+  }
+  .kpi:hover { box-shadow: var(--shadow-md); }
+  .kpi-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 500;
+    margin-bottom: 14px;
+  }
+  .kpi-value {
+    font-size: 44px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin-bottom: 12px;
+    color: var(--text);
+    font-feature-settings: "tnum";
+  }
+  .kpi-value .currency {
+    font-size: 22px;
+    color: var(--text-dim);
+    font-weight: 500;
+    margin-left: 4px;
+    letter-spacing: -0.01em;
+  }
+  .kpi-sub {
+    display: flex;
+    gap: 18px;
+    color: var(--text-dim);
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  .kpi-sub strong {
+    color: var(--text);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .kpi.small .kpi-value { font-size: 32px; }
+  .kpi.small .kpi-value .currency { font-size: 16px; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .panel {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .panel-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .panel-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .pnl-row {
+    display: grid;
+    grid-template-columns: 1fr 140px 80px;
+    align-items: center;
+    padding: 11px 24px;
+    border-bottom: 1px solid var(--border-soft);
+    transition: background 0.1s;
+    font-size: 14px;
+  }
+  .pnl-row:last-child { border-bottom: none; }
+  .pnl-row:hover { background: var(--accent-hover); }
+  .pnl-row.collapsible { cursor: pointer; }
+  .pnl-row.collapsible::before {
+    content: '';
+    display: inline-block;
+    width: 0;
+    height: 0;
+    border-left: 5px solid var(--text-mute);
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    margin-right: 10px;
+    transition: transform 0.15s;
+  }
+  .pnl-row.collapsible.open::before { transform: rotate(90deg); }
+  .pnl-row .label { color: var(--text); font-weight: 500; }
+  .pnl-row .value {
+    text-align: right;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+  }
+  .pnl-row .pct {
+    text-align: right;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .pnl-row.level-1 { padding-left: 56px; }
+  .pnl-row.level-1 .label { color: var(--text-dim); font-weight: 400; font-size: 13px; }
+  .pnl-row.level-1 .value { font-size: 13px; color: var(--text-secondary); }
+  .pnl-row.level-2 { padding-left: 80px; }
+  .pnl-row.level-2 .label { color: var(--text-mute); font-weight: 400; font-size: 13px; }
+  .pnl-row.level-2 .value { font-size: 13px; color: var(--text-dim); }
+
+  .pnl-row.total { background: var(--bg-subtle); border-top: 1px solid var(--border-soft); }
+  .pnl-row.total .label { font-size: 15px; font-weight: 600; }
+  .pnl-row.total .value { font-size: 15px; font-weight: 600; }
+  .pnl-row.profit {
+    background: var(--bg-subtle);
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .pnl-row.profit .label { font-size: 17px; font-weight: 600; }
+  .pnl-row.profit .value { font-size: 17px; font-weight: 700; color: var(--positive); }
+  .pnl-row.profit .pct { color: var(--positive); font-weight: 600; }
+  .pnl-row.profit.negative .value, .pnl-row.profit.negative .pct { color: var(--negative); }
+
+  .hidden { display: none !important; }
+
+  .chart-container {
+    padding: 24px;
+    height: 380px;
+    position: relative;
+  }
+
+  .abc-section { margin-bottom: 32px; }
+  .abc-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-subtle);
+    border-radius: 10px;
+    overflow-x: auto;
+  }
+  .abc-tab {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 7px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .abc-tab:hover { color: var(--text); }
+  .abc-tab.active {
+    background: var(--bg-elev);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .abc-tab .count {
+    color: var(--text-mute);
+    font-size: 11px;
+    margin-left: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .abc-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .abc-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-soft);
+  }
+  .abc-card.a { background: var(--abc-a-bg); border-color: transparent; }
+  .abc-card.b { background: var(--abc-b-bg); border-color: transparent; }
+  .abc-card.c { background: var(--abc-c-bg); border-color: transparent; }
+  .abc-card.loss { background: var(--abc-loss-bg); border-color: transparent; }
+  .abc-card-label {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .abc-card.a .abc-card-label { color: var(--abc-a-text); }
+  .abc-card.b .abc-card-label { color: var(--abc-b-text); }
+  .abc-card.c .abc-card-label { color: var(--abc-c-text); }
+  .abc-card.loss .abc-card-label { color: var(--abc-loss-text); }
+  .abc-card-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .abc-card-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .abc-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 980px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .abc-badge.a { background: var(--abc-a-bg); color: var(--abc-a-text); }
+  .abc-badge.b { background: var(--abc-b-bg); color: var(--abc-b-text); }
+  .abc-badge.c { background: var(--abc-c-bg); color: var(--abc-c-text); }
+  .abc-badge.loss { background: var(--abc-loss-bg); color: var(--abc-loss-text); }
+
+  .sku-section { margin-bottom: 32px; }
+  .sku-search {
+    background: var(--bg-subtle);
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    width: 240px;
+    max-width: 100%;
+  }
+  .sku-search:focus { outline: none; border-color: var(--text); background: var(--bg-elev); }
+
+  .sku-hint {
+    padding: 12px 24px;
+    background: var(--warning-bg);
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 13px;
+    color: var(--warning);
+    display: none;
+  }
+  .sku-hint.show { display: block; }
+  .sku-hint strong { color: var(--text); font-weight: 600; }
+
+  .sku-table-wrap {
+    overflow-x: auto;
+    max-height: 600px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sku-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .sku-table thead th {
+    text-align: left;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+    background: var(--bg-elev);
+    position: sticky;
+    top: 0;
+    white-space: nowrap;
+  }
+  .sku-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .sku-table tbody tr:hover { background: var(--accent-hover); }
+  .sku-table tbody tr:last-child td { border-bottom: none; }
+  .sku-table .article {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .sku-table .name {
+    color: var(--text-secondary);
+    font-size: 13px;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sku-table .num {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  .sku-table .num.positive { color: var(--positive); }
+  .sku-table .num.negative { color: var(--negative); }
+  .sku-table .cost-input {
+    width: 100px;
+    background: var(--bg-subtle);
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    text-align: right;
+    transition: all 0.15s ease;
+  }
+  .sku-table .cost-input:focus {
+    outline: none;
+    border-color: var(--text);
+    background: var(--bg-elev);
+  }
+  .sku-table .cost-input.saved {
+    background: var(--positive-bg);
+    color: var(--positive);
+    font-weight: 500;
+  }
+  .sku-table .cost-input:not(.saved) {
+    background: var(--warning-bg);
+    color: var(--warning);
+  }
+  .sku-table .cost-input::placeholder {
+    color: var(--warning);
+    opacity: 0.5;
+  }
+  .sku-table tr.no-cost { background: var(--warning-bg); }
+  .sku-table tr.no-cost:hover { background: var(--warning-bg); filter: brightness(0.98); }
+
+  .empty-state {
+    padding: 80px 32px;
+    text-align: center;
+    color: var(--text-dim);
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .empty-state h3 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+  .empty-state p { font-size: 15px; max-width: 480px; margin: 0 auto; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 12px 22px;
+    border-radius: 980px;
+    font-size: 14px;
+    z-index: 1000;
+    opacity: 0;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-lg);
+    max-width: 90%;
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast.error { background: var(--negative); color: white; }
+
+  @media (max-width: 1024px) {
+    main { padding: 24px; }
+    .hero { grid-template-columns: 1fr 1fr; }
+    .hero .kpi.primary { grid-column: 1 / -1; }
+    .two-col { grid-template-columns: 1fr; }
+    .controls { grid-template-columns: 1fr 1fr; }
+    .abc-summary { grid-template-columns: 1fr 1fr; }
+    .upload-zone { padding: 36px 24px; }
+    .upload-zone h2 { font-size: 26px; }
+  }
+
+  @media (max-width: 640px) {
+    header { padding: 12px 16px; }
+    main { padding: 16px; }
+    .logo { font-size: 15px; }
+    .logo-mark { width: 24px; height: 24px; font-size: 10px; }
+    .header-info { display: none; }
+    .upload-zone { padding: 28px 16px; }
+    .upload-zone h2 { font-size: 22px; }
+    .upload-zone p { font-size: 14px; }
+    .costs-tools { justify-content: center; }
+    .costs-actions { width: 100%; justify-content: center; }
+    .controls {
+      grid-template-columns: 1fr;
+      padding: 16px;
+      gap: 12px;
+    }
+    .btn-recalc { width: 100%; }
+    .hero {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .kpi { padding: 20px; }
+    .kpi-value { font-size: 32px; }
+    .kpi.small .kpi-value { font-size: 24px; }
+    .kpi-sub { gap: 12px; font-size: 12px; }
+    .panel-header {
+      padding: 16px;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .panel-title { font-size: 17px; }
+    .sku-search { width: 100%; }
+    .pnl-row {
+      grid-template-columns: 1fr 110px 60px;
+      padding: 10px 16px;
+      font-size: 13px;
+    }
+    .pnl-row.level-1 { padding-left: 36px; }
+    .pnl-row.level-2 { padding-left: 52px; }
+    .chart-container { padding: 16px; height: 320px; }
+    .abc-summary {
+      grid-template-columns: 1fr 1fr;
+      padding: 16px;
+      gap: 8px;
+    }
+    .abc-card { padding: 12px; }
+    .abc-card-value { font-size: 15px; }
+    .sku-table thead th, .sku-table tbody td {
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .empty-state { padding: 48px 16px; }
+    .empty-state h3 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">WB</div>
+    <span>Profit <em>· расчёт прибыли</em></span>
+  </div>
+  <div class="header-actions">
+    <span class="header-info" id="record-count">0 строк</span>
+    <button class="theme-toggle" id="theme-toggle" title="Переключить тему" aria-label="Переключить тему">
+      <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+      <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <div class="upload-zone" id="upload-zone">
+    <h2>Загрузите отчёт <em>Wildberries</em></h2>
+    <p>Поддерживаются <strong>.xlsx</strong> и <strong>.zip</strong> архивы из ЛК WB. Можно загрузить несколько файлов одной недели сразу.</p>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.zip" multiple style="display:none">
+    <button class="upload-button" onclick="document.getElementById('file-input').click()">Выбрать файлы</button>
+    <div class="file-list" id="file-list"></div>
+    <div class="costs-tools">
+      <div class="costs-status">
+        Себестоимости в памяти: <strong id="costs-count">0</strong> SKU
+      </div>
+      <div class="costs-actions">
+        <button class="btn-link" onclick="downloadCostsTemplate()">Скачать шаблон</button>
+        <button class="btn-link" onclick="clearCosts()">Очистить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="controls" style="display:none">
+    <div class="control-group">
+      <label>Период</label>
+      <div class="period-display" id="period-display">—</div>
+    </div>
+    <div class="control-group">
+      <label>Налог, %</label>
+      <input type="number" id="tax-rate" value="1" min="0" max="100" step="0.1">
+    </div>
+    <div class="control-group">
+      <label>База налога</label>
+      <select id="tax-base">
+        <option value="actualSales" selected>Фактические продажи</option>
+        <option value="realization">Реализация</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>Реклама вручную, ₽</label>
+      <input type="number" id="ads-cost" value="0" min="0" step="1">
+    </div>
+    <div class="control-group">
+      <button class="btn-recalc" onclick="renderAll()">Пересчитать</button>
+    </div>
+  </div>
+
+  <div class="hero" id="hero" style="display:none">
+    <div class="kpi primary">
+      <div class="kpi-label">Чистая прибыль</div>
+      <div class="kpi-value"><span id="kpi-profit">—</span><span class="currency">₽</span></div>
+      <div class="kpi-sub">
+        <span>Маржа <strong id="kpi-margin">—</strong></span>
+        <span>ROI <strong id="kpi-roi">—</strong></span>
+      </div>
+    </div>
+    <div class="kpi small">
+      <div class="kpi-label">Фактические продажи</div>
+      <div class="kpi-value"><span id="kpi-sales">—</span><span class="currency">₽</span></div>
+      <div class="kpi-sub"><span>Реализация <strong id="kpi-realization">—</strong></span></div>
+    </div>
+    <div class="kpi small">
+      <div class="kpi-label">Всего расходов</div>
+      <div class="kpi-value"><span id="kpi-costs">—</span><span class="currency">₽</span></div>
+      <div class="kpi-sub"><span>Комиссия WB <strong id="kpi-commission">—</strong></span></div>
+    </div>
+  </div>
+
+  <div class="two-col" id="two-col" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Прибыли и убытки</div>
+          <div class="panel-sub">Подробная разбивка P&amp;L</div>
+        </div>
+      </div>
+      <div id="pnl-body"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Структура расходов</div>
+          <div class="panel-sub">Распределение прямых затрат</div>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="costs-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel abc-section" id="abc-section" style="display:none">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">ABC-анализ по чистой прибыли</div>
+        <div class="panel-sub">A — 80% прибыли · B — 15% · C — 5% · L — убыточные</div>
+      </div>
+    </div>
+    <div class="abc-summary" id="abc-summary"></div>
+    <div style="padding: 16px 24px 8px;">
+      <div class="abc-tabs" id="abc-tabs"></div>
+    </div>
+    <div class="sku-table-wrap">
+      <table class="sku-table" id="abc-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Группа</th>
+            <th>Артикул</th>
+            <th>Название</th>
+            <th style="text-align:right">Прибыль ₽</th>
+            <th style="text-align:right">% от итога</th>
+            <th style="text-align:right">Накопл. %</th>
+            <th style="text-align:right">Маржа</th>
+          </tr>
+        </thead>
+        <tbody id="abc-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel sku-section" id="sku-section" style="display:none">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Аналитика по артикулам</div>
+        <div class="panel-sub">Себестоимость · введите вручную или загрузите Excel</div>
+      </div>
+      <input type="text" class="sku-search" id="sku-search" placeholder="Поиск по артикулу...">
+    </div>
+    <div class="sku-hint" id="sku-hint"></div>
+    <div class="sku-table-wrap">
+      <table class="sku-table" id="sku-table">
+        <thead>
+          <tr>
+            <th>Артикул</th>
+            <th>Название</th>
+            <th style="text-align:right">Продано</th>
+            <th style="text-align:right">Возврат</th>
+            <th style="text-align:right">Выручка ₽</th>
+            <th style="text-align:right">Комиссия ₽</th>
+            <th style="text-align:right">Логистика ₽</th>
+            <th style="text-align:right">Себест./шт ₽</th>
+            <th style="text-align:right">Прибыль ₽</th>
+            <th style="text-align:right">Маржа</th>
+          </tr>
+        </thead>
+        <tbody id="sku-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="empty-state" id="empty-state">
+    <h3>Жду отчёт WB</h3>
+    <p>Скачайте детализированный отчёт из ЛК Wildberries → Финансы → Отчёты реализации → Еженедельные. Поддерживается формат <strong>.xlsx</strong> или <strong>.zip</strong>.</p>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+const COL = {
+  supplyNum: 1, subject: 2, nmId: 3, brand: 4, sa: 5, name: 6, size: 7, barcode: 8,
+  docType: 9, obosn: 10,
+  orderDate: 11, saleDate: 12,
+  qty: 13,
+  retailPrice: 14, wbRealized: 15, retailWithDisc: 19,
+  rewardPct: 23,
+  rewardPre: 26, acquiring: 28, rewardWb: 31, toSeller: 33,
+  deliveryRub: 36, penalty: 40, rewardCorr: 41, bonusType: 42,
+  storage: 59, deduction: 60, acceptance: 61, loyaltyComp: 67,
+};
+
+const ADS_KEYWORDS = ['продвижен', 'продвиж', 'медиа', 'блогер', 'блоггер', 'бренд-зон'];
+const EXCLUDE_FROM_OTHER = [
+  'хранение', 'сторно платной приемки', 'компенсация',
+  'перевод на баланс заемщика', 'погашение задолженности',
+  'погашение задолжности', 'платеж по договору займа', 'погашение',
+];
+
+function classifyDeduction(bonusType) {
+  if (!bonusType) return 'other';
+  const s = String(bonusType).toLowerCase();
+  if (ADS_KEYWORDS.some(k => s.includes(k))) return 'ads';
+  if (EXCLUDE_FROM_OTHER.some(k => s.includes(k))) return 'excluded';
+  return 'other';
+}
+
+const state = {
+  rows: [],
+  files: [],
+  costs: {},
+  pnl: null,
+  skuData: [],
+  abcData: null,
+  abcTab: 'all',
+  chart: null,
+};
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('icon-moon').style.display = theme === 'light' ? '' : 'none';
+  document.getElementById('icon-sun').style.display = theme === 'dark' ? '' : 'none';
+  const tcm = document.querySelector('meta[name="theme-color"]');
+  if (tcm) tcm.setAttribute('content', theme === 'dark' ? '#000000' : '#fbfbfd');
+  try { localStorage.setItem('wb_theme', theme); } catch (e) {}
+  if (state.chart && state.pnl) renderChart(state.pnl);
+}
+function initTheme() {
+  let saved;
+  try { saved = localStorage.getItem('wb_theme'); } catch (e) {}
+  applyTheme(saved || 'light');
+}
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+});
+initTheme();
+
+function loadCosts() {
+  try { state.costs = JSON.parse(localStorage.getItem('wb_costs') || '{}'); }
+  catch (e) { state.costs = {}; }
+}
+function saveCosts() {
+  try { localStorage.setItem('wb_costs', JSON.stringify(state.costs)); }
+  catch (e) {}
+}
+loadCosts();
+
+const fmt = (n, d = 0) => {
+  if (n === null || n === undefined || isNaN(n)) return '0';
+  return n.toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+};
+const fmtPct = (n) => `${(n || 0).toFixed(2)}%`;
+
+let toastTimer;
+function toast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function getCssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+const fileInput = document.getElementById('file-input');
+const uploadZone = document.getElementById('upload-zone');
+const fileList = document.getElementById('file-list');
+
+fileInput.addEventListener('change', (e) => {
+  handleFiles(Array.from(e.target.files));
+  e.target.value = '';
+});
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  handleFiles(Array.from(e.dataTransfer.files));
+});
+
+async function handleFiles(files) {
+  if (!files.length) return;
+  const expanded = [];
+  for (const file of files) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.zip')) {
+      try {
+        const zip = await JSZip.loadAsync(await file.arrayBuffer());
+        let extracted = 0;
+        for (const entryName of Object.keys(zip.files)) {
+          const entry = zip.files[entryName];
+          if (entry.dir) continue;
+          const lower = entryName.toLowerCase();
+          if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls')) continue;
+          const blob = await entry.async('blob');
+          const xlsxFile = new File([blob], entryName.split('/').pop(), {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          });
+          expanded.push(xlsxFile);
+          extracted++;
+        }
+        if (extracted === 0) {
+          toast(`В архиве ${file.name} нет .xlsx файлов`, true);
+        } else {
+          toast(`Распакован ${file.name}: ${extracted} файл(ов)`);
+        }
+      } catch (err) {
+        console.error(err);
+        toast(`Не удалось распаковать ${file.name}`, true);
+      }
+    } else if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+      expanded.push(file);
+    } else {
+      toast(`Пропущен ${file.name}: только .xlsx и .zip`, true);
+    }
+  }
+
+  for (const file of expanded) {
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+      if (detectCostsFile(rows)) {
+        const imported = importCosts(rows);
+        toast(`Импортировано ${imported} SKU из ${file.name}`);
+        updateCostsCount();
+      } else {
+        const dataRows = rows.slice(1).filter(r => r && r[COL.obosn]);
+        state.rows.push(...dataRows);
+        state.files.push({ name: file.name, count: dataRows.length });
+        toast(`${file.name}: ${dataRows.length} строк`);
+      }
+    } catch (e) {
+      console.error(e);
+      toast(`Ошибка чтения ${file.name}`, true);
+    }
+  }
+  renderFileList();
+  document.getElementById('record-count').textContent = `${state.rows.length} строк`;
+  if (state.rows.length > 0) {
+    document.getElementById('controls').style.display = 'grid';
+    document.getElementById('empty-state').style.display = 'none';
+    renderAll();
+  }
+}
+
+function renderFileList() {
+  fileList.innerHTML = state.files.map((f, i) =>
+    `<span class="file-chip">${escapeHtml(f.name)} · ${f.count} стр <span class="remove" onclick="removeFile(${i})" title="Удалить">×</span></span>`
+  ).join('');
+}
+
+window.removeFile = function(idx) {
+  state.files.splice(idx, 1);
+  state.rows = [];
+  toast('Файл удалён — перезагрузите страницу и загрузите заново нужные файлы', true);
+  renderFileList();
+};
+
+function detectCostsFile(rows) {
+  const articleAliases = ['артикул', 'sa_name', 'sku', 'article'];
+  const costAliases = ['себестои', 'закупоч', 'закупка', 'cost', 'purchase'];
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    const row = rows[i] || [];
+    let hasA = false, hasC = false;
+    for (const c of row) {
+      if (!c) continue;
+      const s = String(c).toLowerCase();
+      if (!hasA && articleAliases.some(a => s.includes(a))) hasA = true;
+      if (!hasC && costAliases.some(a => s.includes(a))) hasC = true;
+    }
+    if (hasA && hasC) return true;
+  }
+  return false;
+}
+
+function importCosts(rows) {
+  const articleAliases = ['артикул', 'sa_name', 'sku', 'article'];
+  const costAliases = ['себестои', 'закупоч', 'закупка', 'cost', 'purchase'];
+  let headerRowIdx = -1, articleCol = -1, costCol = -1;
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    const row = rows[i] || [];
+    let tempArt = -1, tempCost = -1;
+    for (let j = 0; j < row.length; j++) {
+      const v = row[j] ? String(row[j]).toLowerCase() : '';
+      if (tempArt < 0 && articleAliases.some(a => v.includes(a))) tempArt = j;
+      if (tempCost < 0 && costAliases.some(a => v.includes(a))) tempCost = j;
+    }
+    if (tempArt >= 0 && tempCost >= 0) {
+      headerRowIdx = i; articleCol = tempArt; costCol = tempCost;
+      break;
+    }
+  }
+  if (articleCol < 0 || costCol < 0) return 0;
+  let count = 0;
+  for (let i = headerRowIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r) continue;
+    const sa = r[articleCol];
+    const cost = r[costCol];
+    if (sa && cost !== null && cost !== undefined && cost !== '') {
+      const key = String(sa).trim();
+      const costNum = parseFloat(String(cost).replace(',', '.'));
+      if (!isNaN(costNum) && costNum > 0) {
+        state.costs[key] = costNum;
+        count++;
+      }
+    }
+  }
+  saveCosts();
+  return count;
+}
+
+window.downloadCostsTemplate = function() {
+  if (!state.rows.length) {
+    toast('Сначала загрузите отчёт WB', true);
+    return;
+  }
+  const skuMap = {};
+  for (const r of state.rows) {
+    const ob = r[COL.obosn];
+    if (ob !== 'Продажа' && ob !== 'Возврат') continue;
+    const sa = r[COL.sa];
+    if (!sa) continue;
+    if (!skuMap[sa]) {
+      const key = String(sa).trim().toLowerCase();
+      skuMap[sa] = {
+        sa, name: r[COL.name] || '', brand: r[COL.brand] || '',
+        cost: state.costs[sa] || state.costs[key] || ''
+      };
+    }
+  }
+  const list = Object.values(skuMap).sort((a, b) => String(a.sa).localeCompare(String(b.sa)));
+  const data = [
+    ['Артикул продавца', 'Название', 'Бренд', 'Себестоимость, ₽'],
+    ...list.map(s => [s.sa, s.name, s.brand, s.cost])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = [{ wch: 18 }, { wch: 38 }, { wch: 16 }, { wch: 18 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Себестоимости');
+  XLSX.writeFile(wb, 'wb-profit-template.xlsx');
+  toast(`Шаблон скачан · ${list.length} SKU`);
+};
+
+window.clearCosts = function() {
+  const n = Object.keys(state.costs).length;
+  if (!n) { toast('Нет сохранённых себестоимостей'); return; }
+  if (!confirm(`Удалить все сохранённые себестоимости (${n} SKU)?`)) return;
+  state.costs = {};
+  saveCosts();
+  updateCostsCount();
+  if (state.rows.length) renderAll();
+  toast('Себестоимости очищены');
+};
+
+function updateCostsCount() {
+  document.getElementById('costs-count').textContent = Object.keys(state.costs).length;
+}
+updateCostsCount();
+
+function calcPnL() {
+  const rows = state.rows;
+  if (!rows.length) return null;
+
+  let realization = 0, actualSales = 0, toSeller = 0, acquiring = 0;
+  let nominalCommissionDirect = 0;
+  let totalLogistics = 0;
+  const logisticsBreakdown = {};
+  let storage = 0;
+  let adsFromDeductions = 0, otherDeductions = 0, excludedDeductions = 0;
+  const deductionsBreakdown = {};
+  let penalty = 0, acceptance = 0, loyaltyComp = 0, commissionCorr = 0;
+  let salesUnits = 0, returnUnits = 0;
+  let dateMin = null, dateMax = null;
+
+  for (const r of rows) {
+    const ob = r[COL.obosn];
+    const qty = +r[COL.qty] || 0;
+    const retDisc = +r[COL.retailWithDisc] || 0;
+    const wbReal = +r[COL.wbRealized] || 0;
+    const rewardPct = +r[COL.rewardPct] || 0;
+    const acq = +r[COL.acquiring] || 0;
+    const rewardVb = +r[COL.rewardWb] || 0;
+    const seller = +r[COL.toSeller] || 0;
+    const delivery = +r[COL.deliveryRub] || 0;
+    const pen = +r[COL.penalty] || 0;
+    const bonusType = r[COL.bonusType];
+    const storageV = +r[COL.storage] || 0;
+    const ded = +r[COL.deduction] || 0;
+    const accept = +r[COL.acceptance] || 0;
+    const loyComp = +r[COL.loyaltyComp] || 0;
+    const saleDate = r[COL.saleDate];
+
+    if (saleDate) {
+      const d = new Date(saleDate);
+      if (!isNaN(d)) {
+        if (!dateMin || d < dateMin) dateMin = d;
+        if (!dateMax || d > dateMax) dateMax = d;
+      }
+    }
+
+    if (ob === 'Продажа') {
+      realization += retDisc; actualSales += wbReal;
+      acquiring += acq; toSeller += seller; salesUnits += qty;
+      nominalCommissionDirect += retDisc * rewardPct / 100;
+    } else if (ob === 'Возврат') {
+      realization -= retDisc; actualSales -= wbReal;
+      acquiring -= acq; toSeller -= seller; returnUnits += qty;
+      nominalCommissionDirect -= retDisc * rewardPct / 100;
+    } else if (ob === 'Логистика') {
+      totalLogistics += delivery;
+      const key = bonusType || 'Прочее';
+      logisticsBreakdown[key] = (logisticsBreakdown[key] || 0) + delivery;
+    } else if (ob === 'Хранение') {
+      storage += storageV;
+    } else if (ob === 'Удержание') {
+      const cls = classifyDeduction(bonusType);
+      const key = bonusType || 'Без названия';
+      deductionsBreakdown[key] = (deductionsBreakdown[key] || 0) + ded;
+      if (cls === 'ads') adsFromDeductions += ded;
+      else if (cls === 'excluded') excludedDeductions += ded;
+      else otherDeductions += ded;
+    } else if (ob === 'Штраф') {
+      penalty += pen;
+    } else if (ob === 'Возмещение за выдачу и возврат товаров на ПВЗ' ||
+               ob === 'Возмещение издержек по перевозке/по складским операциям с товаром') {
+      commissionCorr += rewardVb;
+    } else if (ob === 'Платная приемка' || ob === 'Платная приёмка') {
+      acceptance += accept;
+    } else if (ob === 'Компенсация скидки по программе лояльности') {
+      loyaltyComp += loyComp;
+    }
+  }
+
+  const mpDiscount = realization - actualSales;
+  const commission = actualSales - toSeller;
+  const nominalCommission = Math.abs(nominalCommissionDirect) > 0.01
+    ? nominalCommissionDirect
+    : (commission + mpDiscount - acquiring);
+
+  const adsManual = +document.getElementById('ads-cost').value || 0;
+  const internalAds = adsFromDeductions + adsManual;
+
+  const cogs = calcCOGS();
+  const directCosts = cogs + totalLogistics + commission + penalty
+                    + storage + internalAds + acceptance + otherDeductions;
+  const grossMargin = actualSales - directCosts;
+  const ebitda = grossMargin;
+  const taxRate = (+document.getElementById('tax-rate').value || 0) / 100;
+  const taxBase = document.getElementById('tax-base').value === 'realization' ? realization : actualSales;
+  const tax = taxBase * taxRate;
+  const netProfit = ebitda - tax;
+
+  return {
+    period: { from: dateMin, to: dateMax },
+    realization, mpDiscount, actualSales,
+    cogs, totalLogistics, logisticsBreakdown,
+    commission, nominalCommission, acquiring, commissionCorr,
+    penalty, storage, adsFromDeductions, adsManual, internalAds,
+    otherDeductions, excludedDeductions, deductionsBreakdown,
+    acceptance, loyaltyComp,
+    grossMargin, ebitda, tax, taxRate, netProfit,
+    salesUnits, returnUnits, directCosts,
+  };
+}
+
+function calcCOGS() {
+  const sold = {};
+  for (const r of state.rows) {
+    const ob = r[COL.obosn];
+    if (ob !== 'Продажа' && ob !== 'Возврат') continue;
+    const sa = r[COL.sa];
+    if (!sa) continue;
+    const key = String(sa).trim().toLowerCase();
+    const qty = +r[COL.qty] || 0;
+    sold[key] = (sold[key] || 0) + (ob === 'Продажа' ? qty : -qty);
+  }
+  const costsLower = {};
+  for (const k in state.costs) costsLower[String(k).toLowerCase()] = state.costs[k];
+  let total = 0;
+  for (const sa in sold) {
+    const cost = +costsLower[sa] || 0;
+    total += sold[sa] * cost;
+  }
+  return total;
+}
+
+function renderAll() {
+  const pnl = calcPnL();
+  if (!pnl) return;
+  state.pnl = pnl;
+  document.getElementById('hero').style.display = 'grid';
+  document.getElementById('two-col').style.display = 'grid';
+  document.getElementById('sku-section').style.display = 'block';
+  document.getElementById('abc-section').style.display = 'block';
+  renderPeriod(pnl);
+  renderHero(pnl);
+  renderPnL(pnl);
+  renderChart(pnl);
+  renderSKU();
+  renderABC();
+}
+
+function renderPeriod(pnl) {
+  if (pnl.period.from && pnl.period.to) {
+    const fmtD = d => d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    document.getElementById('period-display').textContent = `${fmtD(pnl.period.from)} — ${fmtD(pnl.period.to)}`;
+  }
+}
+
+function renderHero(p) {
+  document.getElementById('kpi-profit').textContent = fmt(p.netProfit);
+  document.getElementById('kpi-sales').textContent = fmt(p.actualSales);
+  document.getElementById('kpi-realization').textContent = fmt(p.realization) + ' ₽';
+  document.getElementById('kpi-costs').textContent = fmt(p.directCosts + p.tax);
+  document.getElementById('kpi-commission').textContent = fmt(p.commission) + ' ₽';
+  const margin = p.actualSales ? (p.netProfit / p.actualSales) * 100 : 0;
+  const roi = p.cogs ? (p.netProfit / p.cogs) * 100 : 0;
+  document.getElementById('kpi-margin').textContent = fmtPct(margin);
+  document.getElementById('kpi-roi').textContent = p.cogs ? fmtPct(roi) : '—';
+  const profitEl = document.querySelector('#hero .kpi.primary .kpi-value');
+  if (profitEl) {
+    profitEl.style.color = p.netProfit < 0 ? 'var(--negative)' : '';
+  }
+}
+
+function pnlRow(label, value, base, cls = '', collapseId = null, indent = 0) {
+  const pct = base ? (value / base * 100) : 0;
+  const valFmt = fmt(value);
+  const pctFmt = base ? fmtPct(pct) : '';
+  const attr = collapseId ? `data-toggle="${collapseId}"` : '';
+  return `<div class="pnl-row ${cls} level-${indent}" ${attr}>
+    <div class="label">${label}</div>
+    <div class="value">${valFmt}</div>
+    <div class="pct">${pctFmt}</div>
+  </div>`;
+}
+
+function renderPnL(p) {
+  const base = p.realization;
+  const html = `
+    ${pnlRow('Реализация', p.realization, null, 'total')}
+    ${pnlRow('Скидка за счёт МП', p.mpDiscount, base)}
+    ${pnlRow('Фактические продажи', p.actualSales, base, 'total')}
+
+    ${pnlRow('Прямые расходы', p.directCosts, base, 'total collapsible open', 'direct-costs')}
+    <div data-group="direct-costs">
+      ${pnlRow('Себестоимость продаж', p.cogs, base, '', null, 1)}
+      ${pnlRow('Логистика', p.totalLogistics, base, 'collapsible', 'logistics', 1)}
+      <div data-group="logistics" class="hidden">
+        ${Object.entries(p.logisticsBreakdown).map(([k, v]) => pnlRow(escapeHtml(k), v, base, '', null, 2)).join('')}
+      </div>
+      ${pnlRow('Комиссия', p.commission, base, 'collapsible', 'commission', 1)}
+      <div data-group="commission" class="hidden">
+        ${pnlRow('Номинальная комиссия', p.nominalCommission, base, '', null, 2)}
+        ${pnlRow('Скидка МП', -p.mpDiscount, base, '', null, 2)}
+        ${pnlRow('Эквайринг', p.acquiring, base, '', null, 2)}
+      </div>
+      ${pnlRow('Штрафы', p.penalty, base, '', null, 1)}
+      ${pnlRow('Хранение', p.storage, base, '', null, 1)}
+      ${pnlRow('Внутренняя реклама', p.internalAds, base, '', null, 1)}
+      ${pnlRow('Платная приёмка', p.acceptance, base, '', null, 1)}
+      ${p.otherDeductions ? pnlRow('Прочие удержания', p.otherDeductions, base, '', null, 1) : ''}
+    </div>
+
+    ${pnlRow('Валовая маржа', p.grossMargin, base, 'total')}
+    ${pnlRow('EBITDA', p.ebitda, base, 'total')}
+    ${pnlRow(`Налог (${(p.taxRate*100).toFixed(2)}%)`, p.tax, base)}
+    ${pnlRow('Чистая прибыль', p.netProfit, base, 'profit' + (p.netProfit < 0 ? ' negative' : ''))}
+  `;
+  document.getElementById('pnl-body').innerHTML = html;
+
+  document.querySelectorAll('[data-toggle]').forEach(el => {
+    el.addEventListener('click', () => {
+      const grp = el.dataset.toggle;
+      const target = document.querySelector(`[data-group="${grp}"]`);
+      if (target) {
+        target.classList.toggle('hidden');
+        el.classList.toggle('open');
+      }
+    });
+  });
+}
+
+function renderChart(p) {
+  const ctx = document.getElementById('costs-chart');
+  if (!ctx) return;
+
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const palette = isDark
+    ? ['#f5f5f7', '#aeaeb2', '#8e8e93', '#636366', '#48484a', '#3a3a3c', '#2c2c2e', '#1c1c1e']
+    : ['#1d1d1f', '#48484a', '#636366', '#8e8e93', '#aeaeb2', '#c7c7cc', '#d2d2d7', '#e5e5ea'];
+
+  const data = [
+    { label: 'Себестоимость', value: p.cogs },
+    { label: 'Логистика', value: p.totalLogistics },
+    { label: 'Комиссия WB', value: p.commission },
+    { label: 'Хранение', value: p.storage },
+    { label: 'Реклама', value: p.internalAds },
+    { label: 'Штрафы', value: p.penalty },
+    { label: 'Приёмка', value: p.acceptance },
+    { label: 'Налог', value: p.tax },
+    { label: 'Прочие', value: p.otherDeductions },
+  ].filter(d => d.value > 0).map((d, i) => ({ ...d, color: palette[i % palette.length] }));
+
+  if (state.chart) state.chart.destroy();
+  state.chart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: data.map(d => d.label),
+      datasets: [{
+        data: data.map(d => d.value),
+        backgroundColor: data.map(d => d.color),
+        borderColor: getCssVar('--bg-elev'),
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: window.innerWidth < 700 ? 'bottom' : 'right',
+          labels: {
+            color: getCssVar('--text-dim'),
+            font: { family: 'Inter, sans-serif', size: 12 },
+            padding: 10,
+            usePointStyle: true,
+            pointStyle: 'rectRounded',
+            generateLabels: (chart) => {
+              const ds = chart.data.datasets[0];
+              const total = ds.data.reduce((a, b) => a + b, 0);
+              return chart.data.labels.map((label, i) => {
+                const val = ds.data[i];
+                const pct = ((val / total) * 100).toFixed(1);
+                return {
+                  text: `${label}  ${fmt(val)} ₽  ·  ${pct}%`,
+                  fillStyle: ds.backgroundColor[i],
+                  strokeStyle: ds.backgroundColor[i],
+                  index: i,
+                };
+              });
+            },
+          },
+        },
+        tooltip: {
+          backgroundColor: getCssVar('--text'),
+          titleColor: getCssVar('--bg'),
+          bodyColor: getCssVar('--bg'),
+          padding: 12,
+          callbacks: { label: (c) => `${c.label}: ${fmt(c.parsed)} ₽` },
+        },
+      },
+    },
+  });
+}
+
+function aggregateSKU() {
+  const agg = {};
+  for (const r of state.rows) {
+    const ob = r[COL.obosn];
+    const sa = r[COL.sa];
+    if (!sa) continue;
+    if (!agg[sa]) agg[sa] = {
+      sa, name: r[COL.name] || '', brand: r[COL.brand] || '',
+      sold: 0, returned: 0, revenue: 0, commission: 0, logistics: 0,
+    };
+    const a = agg[sa];
+    const qty = +r[COL.qty] || 0;
+    const wbReal = +r[COL.wbRealized] || 0;
+    const seller = +r[COL.toSeller] || 0;
+    const delivery = +r[COL.deliveryRub] || 0;
+    if (ob === 'Продажа') {
+      a.sold += qty;
+      a.revenue += wbReal;
+      a.commission += (wbReal - seller);
+    } else if (ob === 'Возврат') {
+      a.returned += qty;
+      a.revenue -= wbReal;
+      a.commission -= (wbReal - seller);
+    } else if (ob === 'Логистика') {
+      a.logistics += delivery;
+    }
+  }
+  const costsLower = {};
+  for (const k in state.costs) costsLower[String(k).toLowerCase()] = state.costs[k];
+  for (const sa in agg) {
+    const a = agg[sa];
+    const cost = +costsLower[String(sa).toLowerCase()] || 0;
+    a.costPerUnit = cost;
+    a.totalCogs = (a.sold - a.returned) * cost;
+    a.profit = a.revenue - a.commission - a.logistics - a.totalCogs;
+    a.margin = a.revenue ? (a.profit / a.revenue) * 100 : 0;
+  }
+  state.skuData = Object.values(agg).sort((x, y) => y.revenue - x.revenue);
+}
+
+function renderSKU() {
+  aggregateSKU();
+  const search = document.getElementById('sku-search').value.toLowerCase();
+  const filtered = state.skuData.filter(d =>
+    !search || d.sa.toLowerCase().includes(search) || (d.name || '').toLowerCase().includes(search)
+  );
+
+  const noCostCount = state.skuData.filter(d => !d.costPerUnit).length;
+  const hint = document.getElementById('sku-hint');
+  if (noCostCount > 0) {
+    hint.classList.add('show');
+    hint.innerHTML = `<strong>${noCostCount} из ${state.skuData.length} SKU</strong> без себестоимости. Введите цены закупки, чтобы расчёт прибыли стал точным.`;
+  } else {
+    hint.classList.remove('show');
+  }
+
+  const sorted = [...filtered].sort((a, b) => {
+    const aMiss = !a.costPerUnit ? 1 : 0;
+    const bMiss = !b.costPerUnit ? 1 : 0;
+    if (aMiss !== bMiss) return bMiss - aMiss;
+    return b.revenue - a.revenue;
+  });
+
+  document.getElementById('sku-tbody').innerHTML = sorted.map(d => `
+    <tr class="${d.costPerUnit ? '' : 'no-cost'}">
+      <td class="article">${escapeHtml(d.sa)}</td>
+      <td class="name" title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</td>
+      <td class="num">${d.sold}</td>
+      <td class="num">${d.returned || ''}</td>
+      <td class="num">${fmt(d.revenue)}</td>
+      <td class="num">${fmt(d.commission)}</td>
+      <td class="num">${fmt(d.logistics)}</td>
+      <td class="num">
+        <input type="number" class="cost-input ${d.costPerUnit ? 'saved' : ''}"
+               data-sa="${escapeHtml(d.sa)}" value="${d.costPerUnit || ''}" placeholder="введите"
+               step="0.01" min="0" inputmode="decimal">
+      </td>
+      <td class="num ${d.profit > 0 ? 'positive' : 'negative'}">${d.costPerUnit ? fmt(d.profit) : '—'}</td>
+      <td class="num ${d.margin > 0 ? 'positive' : 'negative'}">${d.costPerUnit ? fmtPct(d.margin) : '—'}</td>
+    </tr>
+  `).join('');
+
+  document.querySelectorAll('#sku-tbody .cost-input').forEach(inp => {
+    inp.addEventListener('change', (e) => {
+      const sa = e.target.dataset.sa;
+      const val = parseFloat(e.target.value) || 0;
+      if (val) state.costs[sa] = val;
+      else delete state.costs[sa];
+      saveCosts();
+      updateCostsCount();
+      renderAll();
+    });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.target.blur();
+        const inputs = Array.from(document.querySelectorAll('#sku-tbody .cost-input'));
+        const idx = inputs.indexOf(e.target);
+        for (let i = idx + 1; i < inputs.length; i++) {
+          if (!inputs[i].value) { inputs[i].focus(); return; }
+        }
+      }
+    });
+  });
+}
+
+document.getElementById('sku-search').addEventListener('input', () => {
+  if (state.pnl) renderSKU();
+});
+
+function calcABC() {
+  const profitable = state.skuData.filter(d => d.costPerUnit && d.profit > 0)
+    .sort((a, b) => b.profit - a.profit);
+  const loss = state.skuData.filter(d => d.costPerUnit && d.profit < 0)
+    .sort((a, b) => a.profit - b.profit);
+
+  const totalProfit = profitable.reduce((s, d) => s + d.profit, 0);
+  let cumulative = 0;
+  const ranked = profitable.map((d, i) => {
+    cumulative += d.profit;
+    const cumPct = totalProfit ? cumulative / totalProfit * 100 : 0;
+    const sharePct = totalProfit ? d.profit / totalProfit * 100 : 0;
+    let group;
+    if (cumPct <= 80.01) group = 'A';
+    else if (cumPct <= 95.01) group = 'B';
+    else group = 'C';
+    return { ...d, rank: i + 1, sharePct, cumPct, group };
+  });
+
+  const lossList = loss.map((d, i) => ({
+    ...d, rank: i + 1, sharePct: 0, cumPct: 0, group: 'L'
+  }));
+
+  const groupTotals = {
+    A: { count: 0, profit: 0 }, B: { count: 0, profit: 0 },
+    C: { count: 0, profit: 0 }, L: { count: 0, profit: 0 },
+  };
+  ranked.forEach(d => { groupTotals[d.group].count++; groupTotals[d.group].profit += d.profit; });
+  lossList.forEach(d => { groupTotals.L.count++; groupTotals.L.profit += d.profit; });
+
+  return { ranked, lossList, totalProfit, groupTotals };
+}
+
+function renderABC() {
+  state.abcData = calcABC();
+  const { ranked, lossList, groupTotals } = state.abcData;
+  const totalSku = state.skuData.length;
+  const skuWithCost = state.skuData.filter(d => d.costPerUnit).length;
+
+  const cards = [
+    { key: 'a', label: 'Группа A · 80% прибыли', g: groupTotals.A },
+    { key: 'b', label: 'Группа B · 15%', g: groupTotals.B },
+    { key: 'c', label: 'Группа C · 5%', g: groupTotals.C },
+    { key: 'loss', label: 'Убыточные', g: groupTotals.L },
+  ];
+  document.getElementById('abc-summary').innerHTML = cards.map(c => `
+    <div class="abc-card ${c.key}">
+      <div class="abc-card-label">${escapeHtml(c.label)}</div>
+      <div class="abc-card-value">${fmt(c.g.profit)} ₽</div>
+      <div class="abc-card-sub">${c.g.count} SKU</div>
+    </div>
+  `).join('');
+
+  const tabs = [
+    { id: 'all', label: 'Все', count: ranked.length + lossList.length },
+    { id: 'A', label: 'A', count: groupTotals.A.count },
+    { id: 'B', label: 'B', count: groupTotals.B.count },
+    { id: 'C', label: 'C', count: groupTotals.C.count },
+    { id: 'L', label: 'Убыточные', count: groupTotals.L.count },
+  ];
+  document.getElementById('abc-tabs').innerHTML = tabs.map(t =>
+    `<button class="abc-tab ${state.abcTab === t.id ? 'active' : ''}" data-tab="${t.id}">
+      ${escapeHtml(t.label)}<span class="count">${t.count}</span>
+    </button>`
+  ).join('');
+  document.querySelectorAll('.abc-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.abcTab = btn.dataset.tab;
+      renderABC();
+    });
+  });
+
+  let list;
+  if (state.abcTab === 'all') list = [...ranked, ...lossList];
+  else if (state.abcTab === 'L') list = lossList;
+  else list = ranked.filter(d => d.group === state.abcTab);
+
+  if (totalSku === 0 || (skuWithCost === 0 && lossList.length === 0)) {
+    document.getElementById('abc-tbody').innerHTML = `<tr>
+      <td colspan="8" style="text-align:center; padding: 40px; color: var(--text-dim)">
+        Введите себестоимость хотя бы по одному SKU, чтобы увидеть ABC-анализ
+      </td>
+    </tr>`;
+    return;
+  }
+
+  document.getElementById('abc-tbody').innerHTML = list.map(d => `
+    <tr>
+      <td class="num" style="text-align:left;width:40px">${d.rank}</td>
+      <td><span class="abc-badge ${d.group === 'L' ? 'loss' : d.group.toLowerCase()}">${d.group}</span></td>
+      <td class="article">${escapeHtml(d.sa)}</td>
+      <td class="name" title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</td>
+      <td class="num ${d.profit > 0 ? 'positive' : 'negative'}">${fmt(d.profit)}</td>
+      <td class="num">${d.group === 'L' ? '—' : fmtPct(d.sharePct)}</td>
+      <td class="num">${d.group === 'L' ? '—' : fmtPct(d.cumPct)}</td>
+      <td class="num ${d.margin > 0 ? 'positive' : 'negative'}">${fmtPct(d.margin)}</td>
+    </tr>
+  `).join('');
+}
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (state.pnl) renderChart(state.pnl);
+  }, 200);
+});
+
+</script>
+</body>
+</html>
